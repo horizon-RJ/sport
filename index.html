@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>篮球培训管理</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root { --primary:#FF6B00; --primary-dark:#E05500; --navy:#1A237E; --bg:#F5F5F5; --card:#FFF; --text:#333; --text-light:#888; --border:#E0E0E0; --success:#4CAF50; --danger:#F44336; --radius:8px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding-bottom:64px; }
+.header { background:var(--navy); color:#FFF; padding:12px 16px; font-size:18px; font-weight:700; position:sticky; top:0; z-index:100; }
+.tab-bar { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; z-index:100; }
+.tab-bar .tab { flex:1; text-align:center; padding:8px 0 6px; font-size:12px; color:var(--text-light); cursor:pointer; border:none; background:none; }
+.tab-bar .tab.active { color:var(--primary); }
+.tab-bar .tab .icon { font-size:20px; display:block; margin-bottom:2px; }
+.page { display:none; padding:12px; max-width:600px; margin:0 auto; }
+.page.active { display:block; }
+.card { background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.card-title { font-size:15px; font-weight:600; margin-bottom:6px; }
+.card-row { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-light); margin-top:4px; }
+.badge { display:inline-block; background:var(--primary); color:#FFF; border-radius:10px; padding:2px 8px; font-size:12px; }
+.badge.blue { background:var(--navy); }
+.badge.green { background:var(--success); }
+.badge.red { background:var(--danger); }
+.badge.gray { background:#999; }
+.btn { display:inline-block; padding:6px 14px; border-radius:var(--radius); border:none; font-size:13px; cursor:pointer; font-weight:600; }
+.btn-primary { background:var(--primary); color:#FFF; }
+.btn-primary:active { background:var(--primary-dark); }
+.btn-primary:disabled { background:#ccc; cursor:not-allowed; }
+.btn-outline { background:transparent; border:1px solid var(--primary); color:var(--primary); }
+.btn-danger { background:var(--danger); color:#FFF; }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.btn-full { width:100%; padding:10px; }
+.fab { position:fixed; bottom:80px; right:16px; width:48px; height:48px; border-radius:50%; background:var(--primary); color:#FFF; border:none; font-size:24px; box-shadow:0 3px 8px rgba(0,0,0,.2); cursor:pointer; z-index:50; }
+.banner { background:var(--danger); color:#FFF; text-align:center; padding:10px; border-radius:var(--radius); margin-bottom:10px; font-size:14px; font-weight:600; }
+/* Modal */
+.modal-overlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.5); z-index:200; justify-content:center; align-items:flex-end; }
+.modal-overlay.show { display:flex; }
+.modal { background:var(--card); border-radius:16px 16px 0 0; width:100%; max-width:600px; max-height:85vh; overflow-y:auto; padding:20px; animation:slideUp .25s ease; }
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal h3 { font-size:17px; margin-bottom:16px; color:var(--navy); }
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:13px; color:var(--text-light); margin-bottom:4px; }
+.form-group input, .form-group select, .form-group textarea { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:14px; }
+.form-group textarea { resize:vertical; min-height:60px; }
+.form-row { display:flex; gap:10px; }
+.form-row .form-group { flex:1; }
+.schedule-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.schedule-tag { background:var(--navy); color:#FFF; padding:4px 10px; border-radius:12px; font-size:12px; display:flex; align-items:center; gap:4px; }
+.schedule-tag .remove { cursor:pointer; opacity:.7; }
+.schedule-add { display:flex; gap:6px; align-items:center; margin-bottom:10px; }
+.schedule-add select, .schedule-add input { padding:6px; border:1px solid var(--border); border-radius:6px; font-size:13px; }
+.modal-actions { display:flex; gap:10px; margin-top:16px; }
+.modal-actions .btn { flex:1; text-align:center; padding:10px; }
+.weekday-tag { display:inline-block; padding:3px 8px; border-radius:10px; font-size:11px; background:var(--navy); color:#FFF; margin:2px; }
+.section-title { font-size:14px; font-weight:600; color:var(--navy); margin:14px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--primary); display:inline-block; }
+.record-item { padding:10px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.record-item:last-child { border-bottom:none; }
+.record-info { flex:1; }
+.record-info .name { font-weight:600; font-size:14px; }
+.record-info .detail { font-size:12px; color:var(--text-light); margin-top:2px; }
+.record-actions { display:flex; gap:6px; }
+.filter-bar { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px; }
+.filter-btn { padding:5px 14px; border-radius:16px; border:1px solid var(--border); background:var(--card); font-size:13px; cursor:pointer; white-space:nowrap; }
+.filter-btn.active { background:var(--primary); color:#FFF; border-color:var(--primary); }
+.week-grid { display:grid; gap:8px; }
+.week-day { background:var(--card); border-radius:var(--radius); padding:10px; }
+.week-day .day-label { font-weight:700; font-size:14px; margin-bottom:6px; color:var(--navy); }
+.week-day .student-line { font-size:13px; padding:3px 0; display:flex; justify-content:space-between; }
+.week-day .student-line .time { color:var(--text-light); }
+.empty { text-align:center; padding:40px 20px; color:var(--text-light); font-size:14px; }
+.toast { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,.75); color:#FFF; padding:12px 24px; border-radius:8px; font-size:14px; z-index:300; display:none; }
+.toast.show { display:block; }
+</style>
+</head>
+<body>
+
+<div class="header">篮球培训管理</div>
+
+<!-- Pages -->
+<div id="page-today" class="page active"></div>
+<div id="page-students" class="page"></div>
+<div id="page-schedule" class="page"></div>
+<div id="page-records" class="page"></div>
+
+<!-- Tab Bar -->
+<div class="tab-bar">
+  <button class="tab active" data-tab="today"><span class="icon">&#9200;</span>今日</button>
+  <button class="tab" data-tab="students"><span class="icon">&#128101;</span>学生</button>
+  <button class="tab" data-tab="schedule"><span class="icon">&#128197;</span>课表</button>
+  <button class="tab" data-tab="records"><span class="icon">&#128203;</span>记录</button>
+</div>
+
+<!-- Modals -->
+<div id="modal-overlay" class="modal-overlay">
+  <div id="modal-content" class="modal"></div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ========== Data Layer ==========
+const DB = {
+  get(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } },
+  set(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
+  genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+};
+
+function getStudents() { return DB.get('students'); }
+function saveStudents(s) { DB.set('students', s); }
+function getClassRecords() { return DB.get('class_records'); }
+function saveClassRecords(r) { DB.set('class_records', r); }
+function getRenewRecords() { return DB.get('renew_records'); }
+function saveRenewRecords(r) { DB.set('renew_records', r); }
+function getHolidaySchedule() { return DB.get('holiday_schedule'); }
+function saveHolidaySchedule(h) { DB.set('holiday_schedule', h); }
+
+// ========== Utilities ==========
+const WEEKDAYS = ['周一','周二','周三','周四','周五','周六','周日'];
+function getWeekday(dateStr) { const d = new Date(dateStr); let w = d.getDay(); return w === 0 ? 6 : w - 1; }
+function today() { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function formatDate(d) { if(!d) return ''; return d; }
+function toast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+function calcAge(birthday) { if(!birthday) return ''; const b=new Date(birthday); const n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate())) a--; return a; }
+
+// ========== Modal ==========
+function openModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+document.getElementById('modal-overlay').addEventListener('click', function(e) { if(e.target === this) closeModal(); });
+
+// ========== Tab Navigation ==========
+document.querySelectorAll('.tab-bar .tab').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-bar .tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    this.classList.add('active');
+    const tab = this.dataset.tab;
+    document.getElementById('page-' + tab).classList.add('active');
+    renderPage(tab);
+  });
+});
+
+function renderPage(tab) {
+  if(tab === 'today') renderToday();
+  else if(tab === 'students') renderStudents();
+  else if(tab === 'schedule') renderSchedule();
+  else if(tab === 'records') renderRecords();
+}
+
+// ========== Tab1: Today's Classes ==========
+function getTodayStudents() {
+  const td = today();
+  const wd = getWeekday(td);
+  const holidays = getHolidaySchedule();
+  const todayHoliday = holidays.find(h => h.date === td);
+
+  if(todayHoliday && todayHoliday.status === 'canceled') return { canceled: true, students: [] };
+
+  let targetDate = td;
+  let extraDate = null;
+  if(todayHoliday && todayHoliday.status === 'rescheduled') {
+    // today is a rescheduled-to date, this date is the target
+  }
+  // find any rescheduled that targets today
+  const rescheduledToToday = holidays.filter(h => h.status === 'rescheduled' && h.rescheduleTo === td);
+  const rescheduledDates = rescheduledToToday.map(h => h.date);
+
+  const students = getStudents();
+  const classRecords = getClassRecords();
+  const result = [];
+
+  students.forEach(s => {
+    const schedules = s.weeklySchedule || [];
+    const classTimes = [];
+
+    // regular classes today (if today is not a rescheduled-away date)
+    const todayIsRescheduledAway = holidays.some(h => h.date === td && h.status === 'rescheduled');
+    if(!todayIsRescheduledAway) {
+      schedules.filter(sc => sc.weekday === wd).forEach(sc => classTimes.push(sc.time));
+    }
+
+    // classes rescheduled TO today from other dates
+    rescheduledDates.forEach(rd => {
+      const rdWd = getWeekday(rd);
+      schedules.filter(sc => sc.weekday === rdWd).forEach(sc => classTimes.push(sc.time));
+    });
+
+    const uniqueTimes = [...new Set(classTimes)];
+
+    uniqueTimes.forEach(classTime => {
+      const alreadyDeducted = classRecords.some(r =>
+        r.studentId === s.id && r.classDate === td && r.type === 'attend' && r.classTime === classTime
+      );
+      const onLeave = classRecords.some(r =>
+        r.studentId === s.id && r.classDate === td && r.type === 'leave' && r.classTime === classTime
+      );
+      result.push({ ...s, classTime, alreadyDeducted, onLeave });
+    });
+  });
+
+  return { canceled: false, students: result };
+}
+
+function confirmDeduct(studentId, classTime) {
+  const students = getStudents();
+  const s = students.find(st => st.id === studentId);
+  if(!s) return;
+  if(s.remainingClasses <= 0) { toast('卡次不足，请续卡'); return; }
+
+  const td = today();
+  const classRecords = getClassRecords();
+  if(classRecords.some(r => r.studentId === studentId && r.classDate === td && r.type === 'leave' && r.classTime === classTime)) {
+    toast('该学员已请假'); return;
+  }
+  if(classRecords.some(r => r.studentId === studentId && r.classDate === td && r.type === 'attend' && r.classTime === classTime)) {
+    toast('今日已扣课'); return;
+  }
+
+  s.remainingClasses -= 1;
+  saveStudents(students);
+
+  classRecords.push({
+    id: DB.genId(), studentId, studentName: s.name,
+    classDate: td, classTime, type: 'attend',
+    deducted: true, confirmedAt: Date.now(), note: ''
+  });
+  saveClassRecords(classRecords);
+  toast('扣课成功');
+  renderToday();
+}
+
+function renderToday() {
+  const page = document.getElementById('page-today');
+  const info = getTodayStudents();
+  const td = today();
+  const wd = getWeekday(td);
+  let html = `<div style="font-size:14px;color:var(--text-light);margin-bottom:8px;">${td} ${WEEKDAYS[wd]}</div>`;
+
+  if(info.canceled) {
+    html += `<div class="banner">今日已设为停课</div>`;
+  } else if(info.students.length === 0) {
+    html += `<div class="empty">今天没有学员上课</div>`;
+  } else {
+    // split into morning (before 12:00) and afternoon (12:00+)
+    const morning = info.students.filter(s => parseInt(s.classTime) < 12);
+    const afternoon = info.students.filter(s => parseInt(s.classTime) >= 12);
+
+    function renderList(list) {
+      let h = '';
+      list.forEach(s => {
+        const canDeduct = !s.alreadyDeducted && !s.onLeave && s.remainingClasses > 0;
+        let statusBadge;
+        if(s.onLeave) {
+          statusBadge = '<span class="badge gray">请假</span>';
+        } else if(s.alreadyDeducted) {
+          statusBadge = '<span class="badge green">已扣课</span>';
+        } else if(s.remainingClasses <= 0) {
+          statusBadge = '<span class="badge red">卡次不足</span>';
+        } else {
+          statusBadge = `<span class="badge">${s.remainingClasses}节</span>`;
+        }
+        h += `<div class="card">
+          <div class="card-row">
+            <div><span class="card-title">${s.name}</span> <span style="font-size:12px;color:var(--text-light)">剩余${s.remainingClasses}节</span> ${statusBadge}</div>
+            <div style="color:var(--text-light)">${s.classTime}</div>
+          </div>
+          <div class="card-row" style="margin-top:8px">
+            <div></div>
+            <button class="btn btn-primary btn-sm" ${canDeduct?'':'disabled'} onclick="confirmDeduct('${s.id}','${s.classTime}')">确认扣课</button>
+          </div>
+        </div>`;
+      });
+      return h;
+    }
+
+    if(morning.length > 0) {
+      html += `<div class="section-title">上午</div>${renderList(morning)}`;
+    }
+    if(afternoon.length > 0) {
+      html += `<div class="section-title">下午</div>${renderList(afternoon)}`;
+    }
+  }
+  page.innerHTML = html;
+}
+
+// ========== Tab2: Students ==========
+function renderStudents() {
+  const page = document.getElementById('page-students');
+  const students = getStudents();
+  let html = '';
+
+  if(students.length === 0) {
+    html = `<div class="empty">暂无学员，点击右下角 + 添加</div>`;
+  } else {
+    students.forEach(s => {
+      const tags = (s.weeklySchedule||[]).map(sc =>
+        `<span class="weekday-tag">${WEEKDAYS[sc.weekday]} ${sc.time}</span>`
+      ).join('');
+      html += `<div class="card" onclick="showStudentDetail('${s.id}')" style="cursor:pointer">
+        <div class="card-row">
+          <span class="card-title">${s.name}</span>
+          <span class="badge blue">${s.remainingClasses}节</span>
+        </div>
+        <div style="margin-top:6px">${tags || '<span style="color:var(--text-light);font-size:12px">未设置上课时间</span>'}</div>
+      </div>`;
+    });
+  }
+
+  html += `<button class="fab" onclick="showAddStudent()">+</button>`;
+  page.innerHTML = html;
+}
+
+function showAddStudent(editId) {
+  let s = null;
+  if(editId) { s = getStudents().find(st => st.id === editId); }
+
+  const weekdaysOptions = WEEKDAYS.map((w,i) => `<option value="${i}">${w}</option>`).join('');
+
+  openModal(`
+    <h3>${editId ? '编辑学员' : '添加学员'}</h3>
+    <div class="form-row">
+      <div class="form-group"><label>姓名</label><input id="f-name" value="${s?s.name:''}"></div>
+      <div class="form-group"><label>性别</label><select id="f-gender"><option value="男" ${s&&s.gender==='男'?'selected':''}>男</option><option value="女" ${s&&s.gender==='女'?'selected':''}>女</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>出生日期</label><input id="f-birthday" type="date" value="${s?s.birthday||'':''}"></div>
+      <div class="form-group"><label>电话</label><input id="f-phone" value="${s?s.phone||'':''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>报名时间</label><input id="f-enroll" type="date" value="${s?s.enrollDate:today()}"></div>
+      <div class="form-group"><label>初始卡次</label><input id="f-cards" type="number" value="${s?s.remainingClasses:0}"></div>
+    </div>
+    <div class="form-group">
+      <label>每周上课时间</label>
+      <div id="schedule-tags" class="schedule-tags">${renderScheduleTags(s?s.weeklySchedule:[])}</div>
+      <div class="schedule-add">
+        <select id="f-add-weekday">${weekdaysOptions}</select>
+        <input id="f-add-time" type="time" value="09:00">
+        <button class="btn btn-outline btn-sm" onclick="addScheduleTag()">添加</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveStudent('${editId||''}')">保存</button>
+    </div>
+  `);
+
+  // store temp schedule
+  window._tempSchedule = s ? [...(s.weeklySchedule||[])] : [];
+}
+
+let _tempSchedule = [];
+function renderScheduleTags(schedule) {
+  _tempSchedule = schedule || [];
+  return _tempSchedule.map((sc, i) =>
+    `<span class="schedule-tag">${WEEKDAYS[sc.weekday]} ${sc.time} <span class="remove" onclick="removeScheduleTag(${i})">&times;</span></span>`
+  ).join('');
+}
+
+function addScheduleTag() {
+  const wd = parseInt(document.getElementById('f-add-weekday').value);
+  const time = document.getElementById('f-add-time').value;
+  if(!time) { toast('请选择时间'); return; }
+  // check duplicate
+  if(_tempSchedule.some(sc => sc.weekday === wd && sc.time === time)) { toast('已存在'); return; }
+  _tempSchedule.push({ weekday: wd, time: time + '-' + addMinutes(time, 90) });
+  document.getElementById('schedule-tags').innerHTML = renderScheduleTags(_tempSchedule);
+}
+
+function addMinutes(timeStr, mins) {
+  const [h,m] = timeStr.split(':').map(Number);
+  const total = h*60+m+mins;
+  return String(Math.floor(total/60)).padStart(2,'0') + ':' + String(total%60).padStart(2,'0');
+}
+
+function removeScheduleTag(idx) {
+  _tempSchedule.splice(idx, 1);
+  document.getElementById('schedule-tags').innerHTML = renderScheduleTags(_tempSchedule);
+}
+
+function saveStudent(editId) {
+  const name = document.getElementById('f-name').value.trim();
+  if(!name) { toast('请输入姓名'); return; }
+
+  const students = getStudents();
+  if(editId) {
+    const s = students.find(st => st.id === editId);
+    if(!s) return;
+    s.name = name;
+    s.gender = document.getElementById('f-gender').value;
+    s.birthday = document.getElementById('f-birthday').value;
+    s.phone = document.getElementById('f-phone').value;
+    s.enrollDate = document.getElementById('f-enroll').value;
+    s.remainingClasses = parseInt(document.getElementById('f-cards').value) || 0;
+    s.weeklySchedule = [..._tempSchedule];
+  } else {
+    students.push({
+      id: DB.genId(), name,
+      gender: document.getElementById('f-gender').value,
+      birthday: document.getElementById('f-birthday').value,
+      phone: document.getElementById('f-phone').value,
+      enrollDate: document.getElementById('f-enroll').value,
+      remainingClasses: parseInt(document.getElementById('f-cards').value) || 0,
+      weeklySchedule: [..._tempSchedule]
+    });
+  }
+  saveStudents(students);
+  closeModal();
+  toast(editId ? '已更新' : '已添加');
+  renderStudents();
+}
+
+function showStudentDetail(id) {
+  const students = getStudents();
+  const s = students.find(st => st.id === id);
+  if(!s) return;
+
+  const classRecords = getClassRecords().filter(r => r.studentId === id);
+  const renewRecords = getRenewRecords().filter(r => r.studentId === id);
+  const allRecords = [
+    ...classRecords.map(r => ({...r, _sort: r.confirmedAt || new Date(r.classDate).getTime()})),
+    ...renewRecords.map(r => ({...r, _sort: new Date(r.renewDate).getTime(), type: 'renew'}))
+  ].sort((a,b) => b._sort - a._sort);
+
+  const age = s.birthday ? calcAge(s.birthday) + '岁' : '';
+  const tags = (s.weeklySchedule||[]).map(sc =>
+    `<span class="weekday-tag">${WEEKDAYS[sc.weekday]} ${sc.time}</span>`
+  ).join('');
+
+  let historyHtml = '';
+  if(allRecords.length === 0) {
+    historyHtml = '<div class="empty" style="padding:20px">暂无记录</div>';
+  } else {
+    allRecords.forEach(r => {
+      let badge, detail;
+      if(r.type === 'attend') {
+        badge = '<span class="badge green">上课</span>';
+        detail = `${r.classDate} ${r.classTime} ${r.note||''}`;
+      } else if(r.type === 'leave') {
+        badge = '<span class="badge gray">请假</span>';
+        detail = `${r.classDate} ${r.note||''}`;
+      } else {
+        badge = '<span class="badge blue">续卡</span>';
+        detail = `${r.renewDate} +${r.addedClasses}节 → ${r.newTotal}节 ${r.note||''}`;
+      }
+      historyHtml += `<div class="record-item"><div class="record-info"><div>${badge}</div><div class="detail">${detail}</div></div></div>`;
+    });
+  }
+
+  openModal(`
+    <h3>${s.name} 的详情</h3>
+    <div style="font-size:13px;color:var(--text-light);margin-bottom:10px">
+      ${s.gender} ${age} | 报名: ${s.enrollDate} | 电话: ${s.phone||'无'}
+    </div>
+    <div style="margin-bottom:10px">
+      <span class="badge blue" style="font-size:14px;padding:4px 12px">剩余 ${s.remainingClasses} 节</span>
+    </div>
+    <div style="margin-bottom:10px">${tags || '<span style="font-size:12px;color:var(--text-light)">未设置上课时间</span>'}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="btn btn-primary btn-sm" onclick="showRenewCard('${id}')">续卡</button>
+      <button class="btn btn-outline btn-sm" onclick="showLeave('${id}')">请假</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal();showAddStudent('${id}')">编辑</button>
+    </div>
+    <div class="section-title">历史记录</div>
+    ${historyHtml}
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+    </div>
+  `);
+}
+
+function showRenewCard(id) {
+  openModal(`
+    <h3>续卡</h3>
+    <div class="form-group"><label>新增节数</label><input id="f-renew-count" type="number" min="1" value="12"></div>
+    <div class="form-group"><label>备注（可选）</label><textarea id="f-renew-note" placeholder="如：续12节599元"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="showStudentDetail('${id}')">返回</button>
+      <button class="btn btn-primary" onclick="doRenew('${id}')">确认续卡</button>
+    </div>
+  `);
+}
+
+function doRenew(id) {
+  const count = parseInt(document.getElementById('f-renew-count').value);
+  if(!count || count <= 0) { toast('请输入有效节数'); return; }
+
+  const students = getStudents();
+  const s = students.find(st => st.id === id);
+  if(!s) return;
+
+  s.remainingClasses += count;
+  saveStudents(students);
+
+  const renewRecords = getRenewRecords();
+  renewRecords.push({
+    id: DB.genId(), studentId: id, studentName: s.name,
+    renewDate: today(), addedClasses: count,
+    newTotal: s.remainingClasses,
+    note: document.getElementById('f-renew-note').value.trim()
+  });
+  saveRenewRecords(renewRecords);
+  toast('续卡成功');
+  showStudentDetail(id);
+}
+
+function showLeave(id) {
+  const students = getStudents();
+  const s = students.find(st => st.id === id);
+  if(!s) return;
+
+  // generate upcoming class dates (next 4 weeks), accounting for holidays
+  const holidays = getHolidaySchedule();
+  const options = [];
+  const now = new Date();
+  for(let i = 0; i < 28; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + i);
+    const wd = d.getDay() === 0 ? 6 : d.getDay() - 1;
+    const ds = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+    // check holiday for this date
+    const holiday = holidays.find(h => h.date === ds);
+    if(holiday && holiday.status === 'canceled') continue; // 停课，没课可请
+
+    // is this a regular class day?
+    const regularMatch = (s.weeklySchedule||[]).find(sc => sc.weekday === wd);
+    let showDate = false, showTime = '', showLabel = '';
+
+    if(regularMatch && (!holiday || holiday.status !== 'rescheduled')) {
+      // normal class day
+      showDate = true;
+      showTime = regularMatch.time;
+      showLabel = `${ds} ${WEEKDAYS[wd]} ${showTime}`;
+    }
+
+    // check if any other date was rescheduled TO this date
+    const rescheduledToHere = holidays.filter(h => h.status === 'rescheduled' && h.rescheduleTo === ds);
+    rescheduledToHere.forEach(h => {
+      const origWd = getWeekday(h.date);
+      const origMatch = (s.weeklySchedule||[]).find(sc => sc.weekday === origWd);
+      if(origMatch) {
+        showDate = true;
+        showTime = origMatch.time;
+        showLabel = `${ds} ${WEEKDAYS[origWd]} ${showTime} (调课自${h.date})`;
+      }
+    });
+
+    if(showDate) {
+      options.push(`<option value="${ds}|${showTime}">${showLabel}</option>`);
+    }
+  }
+
+  openModal(`
+    <h3>请假 - ${s.name}</h3>
+    <div class="form-group"><label>选择要请假的日期</label><select id="f-leave-date" multiple style="min-height:120px">${options.join('')}</select><div style="font-size:11px;color:var(--text-light);margin-top:4px">按住 Ctrl 可多选</div></div>
+    <div class="form-group"><label>备注（可选）</label><input id="f-leave-note" placeholder="如：家中有事"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="showStudentDetail('${id}')">返回</button>
+      <button class="btn btn-primary" onclick="doLeave('${id}')">确认请假</button>
+    </div>
+  `);
+}
+
+function doLeave(id) {
+  const select = document.getElementById('f-leave-date');
+  const selected = Array.from(select.selectedOptions).map(o => o.value);
+  if(selected.length === 0) { toast('请选择日期'); return; }
+
+  const students = getStudents();
+  const s = students.find(st => st.id === id);
+  if(!s) return;
+
+  const classRecords = getClassRecords();
+  const note = document.getElementById('f-leave-note').value.trim();
+
+  selected.forEach(val => {
+    const [date, time] = val.split('|');
+    // prevent duplicate
+    if(classRecords.some(r => r.studentId === id && r.classDate === date && r.type === 'leave')) return;
+    classRecords.push({
+      id: DB.genId(), studentId: id, studentName: s.name,
+      classDate: date, classTime: time, type: 'leave',
+      deducted: false, confirmedAt: Date.now(), note
+    });
+  });
+  saveClassRecords(classRecords);
+  toast('请假成功');
+  showStudentDetail(id);
+}
+
+// ========== Tab3: Schedule ==========
+function renderSchedule() {
+  const page = document.getElementById('page-schedule');
+  const students = getStudents();
+  const holidays = getHolidaySchedule();
+
+  // Week view
+  let html = '<div class="section-title">每周课表</div><div class="week-grid">';
+  for(let i = 0; i < 7; i++) {
+    const dayStudents = students.filter(s => (s.weeklySchedule||[]).some(sc => sc.weekday === i));
+    let lines = '';
+    dayStudents.forEach(s => {
+      const times = s.weeklySchedule.filter(sc => sc.weekday === i).map(sc => sc.time);
+      times.forEach(t => {
+        lines += `<div class="student-line"><span>${s.name}</span><span class="time">${t}</span></div>`;
+      });
+    });
+    html += `<div class="week-day"><div class="day-label">${WEEKDAYS[i]}</div>${lines || '<div style="font-size:12px;color:var(--text-light)">无课</div>'}</div>`;
+  }
+  html += '</div>';
+
+  // Holiday section
+  html += `<div class="section-title" style="margin-top:20px">节假日调课</div>`;
+  if(holidays.length === 0) {
+    html += `<div style="font-size:13px;color:var(--text-light);margin-bottom:10px">暂无调课记录</div>`;
+  } else {
+    holidays.forEach(h => {
+      const statusLabel = h.status === 'canceled' ? '<span class="badge red">停课</span>' : `<span class="badge">调至 ${h.rescheduleTo}</span>`;
+      html += `<div class="card"><div class="card-row"><span>${h.date} ${statusLabel}</span><button class="btn btn-danger btn-sm" onclick="removeHoliday('${h.id}')">删除</button></div>${h.note?'<div style="font-size:12px;color:var(--text-light);margin-top:4px">'+h.note+'</div>':''}</div>`;
+    });
+  }
+
+  html += `<button class="btn btn-primary btn-full" style="margin-top:8px" onclick="showAddHoliday()">设置停课/调课</button>`;
+  page.innerHTML = html;
+}
+
+function showAddHoliday() {
+  openModal(`
+    <h3>设置停课/调课</h3>
+    <div class="form-group"><label>日期</label><input id="f-h-date" type="date" value="${today()}"></div>
+    <div class="form-group"><label>类型</label><select id="f-h-type"><option value="canceled">停课</option><option value="rescheduled">调课</option></select></div>
+    <div class="form-group" id="f-h-reschedule-group" style="display:none"><label>调课至</label><input id="f-h-reschedule-to" type="date"></div>
+    <div class="form-group"><label>备注</label><input id="f-h-note" placeholder="如：端午节"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveHoliday()">保存</button>
+    </div>
+  `);
+  document.getElementById('f-h-type').addEventListener('change', function() {
+    document.getElementById('f-h-reschedule-group').style.display = this.value === 'rescheduled' ? 'block' : 'none';
+  });
+}
+
+function saveHoliday() {
+  const date = document.getElementById('f-h-date').value;
+  const type = document.getElementById('f-h-type').value;
+  if(!date) { toast('请选择日期'); return; }
+
+  const holidays = getHolidaySchedule();
+  const entry = {
+    id: DB.genId(), date, status: type,
+    note: document.getElementById('f-h-note').value.trim()
+  };
+  if(type === 'rescheduled') {
+    const to = document.getElementById('f-h-reschedule-to').value;
+    if(!to) { toast('请选择调课目标日期'); return; }
+    entry.rescheduleTo = to;
+  }
+  holidays.push(entry);
+  saveHolidaySchedule(holidays);
+  closeModal();
+  toast('设置成功');
+  renderSchedule();
+}
+
+function removeHoliday(id) {
+  let holidays = getHolidaySchedule();
+  holidays = holidays.filter(h => h.id !== id);
+  saveHolidaySchedule(holidays);
+  toast('已删除');
+  renderSchedule();
+}
+
+// ========== Tab4: Records ==========
+let _recordFilter = 'all';
+function renderRecords() {
+  const page = document.getElementById('page-records');
+  const classRecords = getClassRecords();
+  const renewRecords = getRenewRecords();
+
+  const allRecords = [
+    ...classRecords.map(r => ({...r, _sort: r.confirmedAt || new Date(r.classDate).getTime()})),
+    ...renewRecords.map(r => ({...r, _sort: new Date(r.renewDate).getTime(), _isRenew: true}))
+  ].sort((a,b) => b._sort - a._sort);
+
+  const filtered = _recordFilter === 'all' ? allRecords : allRecords.filter(r => {
+    if(_recordFilter === 'attend') return r.type === 'attend';
+    if(_recordFilter === 'leave') return r.type === 'leave';
+    if(_recordFilter === 'renew') return r._isRenew;
+    return true;
+  });
+
+  let html = `<div class="filter-bar">
+    <button class="filter-btn ${_recordFilter==='all'?'active':''}" onclick="filterRecords('all')">全部</button>
+    <button class="filter-btn ${_recordFilter==='attend'?'active':''}" onclick="filterRecords('attend')">上课</button>
+    <button class="filter-btn ${_recordFilter==='leave'?'active':''}" onclick="filterRecords('leave')">请假</button>
+    <button class="filter-btn ${_recordFilter==='renew'?'active':''}" onclick="filterRecords('renew')">续卡</button>
+  </div>`;
+
+  if(filtered.length === 0) {
+    html += '<div class="empty">暂无记录</div>';
+  } else {
+    filtered.forEach(r => {
+      let badge, detail, actions = '';
+      if(r.type === 'attend') {
+        badge = '<span class="badge green">上课</span>';
+        detail = `${r.classDate} ${r.classTime} ${r.note||''}`;
+        actions = `<button class="btn btn-outline btn-sm" onclick="editRecord('${r.id}','attend')">编辑</button><button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}','attend')">删除</button>`;
+      } else if(r.type === 'leave') {
+        badge = '<span class="badge gray">请假</span>';
+        detail = `${r.classDate} ${r.classTime||''} ${r.note||''}`;
+        actions = `<button class="btn btn-outline btn-sm" onclick="editRecord('${r.id}','leave')">编辑</button><button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}','leave')">删除</button>`;
+      } else {
+        badge = '<span class="badge blue">续卡</span>';
+        detail = `${r.renewDate} +${r.addedClasses}节 → ${r.newTotal}节 ${r.note||''}`;
+        actions = `<button class="btn btn-outline btn-sm" onclick="editRenewNote('${r.id}')">备注</button>`;
+      }
+      html += `<div class="record-item"><div class="record-info"><div class="name">${r.studentName} ${badge}</div><div class="detail">${detail}</div></div><div class="record-actions">${actions}</div></div>`;
+    });
+  }
+  page.innerHTML = html;
+}
+
+function filterRecords(type) { _recordFilter = type; renderRecords(); }
+
+function editRecord(id, type) {
+  const records = type === 'attend' ? getClassRecords() : getClassRecords();
+  const r = records.find(rec => rec.id === id);
+  if(!r) return;
+
+  openModal(`
+    <h3>编辑${type==='attend'?'上课':'请假'}记录</h3>
+    <div class="form-group"><label>学员</label><input value="${r.studentName}" disabled></div>
+    <div class="form-group"><label>日期</label><input id="f-er-date" type="date" value="${r.classDate}"></div>
+    <div class="form-group"><label>时段</label><input id="f-er-time" value="${r.classTime||''}"></div>
+    <div class="form-group"><label>备注</label><input id="f-er-note" value="${r.note||''}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveEditRecord('${id}','${type}')">保存</button>
+    </div>
+  `);
+}
+
+function saveEditRecord(id, type) {
+  const records = getClassRecords();
+  const r = records.find(rec => rec.id === id);
+  if(!r) return;
+  r.classDate = document.getElementById('f-er-date').value;
+  r.classTime = document.getElementById('f-er-time').value;
+  r.note = document.getElementById('f-er-note').value.trim();
+  saveClassRecords(records);
+  closeModal();
+  toast('已更新');
+  renderRecords();
+}
+
+function deleteRecord(id, type) {
+  if(!confirm('确定删除此记录？')) return;
+
+  if(type === 'attend') {
+    // restore card
+    const records = getClassRecords();
+    const r = records.find(rec => rec.id === id);
+    if(r && r.deducted) {
+      const students = getStudents();
+      const s = students.find(st => st.id === r.studentId);
+      if(s) { s.remainingClasses += 1; saveStudents(students); }
+    }
+    const newRecords = records.filter(rec => rec.id !== id);
+    saveClassRecords(newRecords);
+  } else if(type === 'leave') {
+    const records = getClassRecords();
+    saveClassRecords(records.filter(rec => rec.id !== id));
+  }
+  toast('已删除');
+  renderRecords();
+}
+
+function editRenewNote(id) {
+  const records = getRenewRecords();
+  const r = records.find(rec => rec.id === id);
+  if(!r) return;
+
+  openModal(`
+    <h3>编辑续卡备注</h3>
+    <div class="form-group"><label>学员</label><input value="${r.studentName}" disabled></div>
+    <div class="form-group"><label>续卡日期</label><input value="${r.renewDate}" disabled></div>
+    <div class="form-group"><label>节数</label><input value="${r.addedClasses}" disabled></div>
+    <div class="form-group"><label>备注</label><textarea id="f-ern-note">${r.note||''}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveRenewNote('${id}')">保存</button>
+    </div>
+  `);
+}
+
+function saveRenewNote(id) {
+  const records = getRenewRecords();
+  const r = records.find(rec => rec.id === id);
+  if(!r) return;
+  r.note = document.getElementById('f-ern-note').value.trim();
+  saveRenewRecords(records);
+  closeModal();
+  toast('已更新');
+  renderRecords();
+}
+
+// ========== Init ==========
+renderToday();
+</script>
+</body>
+</html>
